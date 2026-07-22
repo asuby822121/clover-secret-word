@@ -269,11 +269,26 @@ function renderLessonList() {
   const activeLetters = parseCourseLetters(courseLettersInput.value);
   keys.forEach((key, idx) => {
     const letter = letterForIndex(idx);
-    const chip = document.createElement("span");
+    const chip = document.createElement("button");
+    chip.type = "button";
     chip.className = "lesson-chip" + (activeLetters.includes(letter) ? " selected" : "");
     chip.textContent = `${letter} · ${state.lessonDisplay[key] || key}（${state.lessons[key].length} 詞）`;
+    chip.addEventListener("click", () => toggleCourseLetter(letter));
     lessonList.appendChild(chip);
   });
+}
+
+function toggleCourseLetter(letter) {
+  const current = parseCourseLetters(courseLettersInput.value);
+  const idx = current.indexOf(letter);
+  if (idx === -1) current.push(letter);
+  else current.splice(idx, 1);
+  current.sort((a, b) => indexForLetter(a) - indexForLetter(b));
+  courseLettersInput.value = current.join(", ");
+  state.courseInput = courseLettersInput.value;
+  saveState();
+  renderLessonList();
+  updateCourseSummary();
 }
 
 function parseCourseLetters(raw) {

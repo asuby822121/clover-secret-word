@@ -197,6 +197,11 @@ code {
   color: var(--text-secondary);
   font-weight: 700;
   font-size: 0.9rem;
+  cursor: pointer;
+}
+.lesson-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
 }
 .lesson-chip.selected {
   background: var(--accent-soft);
