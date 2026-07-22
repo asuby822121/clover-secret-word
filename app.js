@@ -469,15 +469,18 @@ function onCardClick(slotIdx) {
   renderWritingBoard();
 }
 
-function goToPresent() {
-  const g = state.game;
-  // 凍結目前板子上的最終排列與旋轉（含玩家手動旋轉/互換的結果），
-  // 展示模式的候選卡與正確答案都要以此為準，密語才對得上。
+// 依目前板子上的最終排列與旋轉（含玩家手動旋轉/互換的結果）重新產生正確答案與候選卡，
+// 密語才對得上。用固定種子洗牌，重複呼叫（例如重新整理頁面）也會得到同樣的候選卡順序。
+function freezePresentDeck(g) {
   g.correctPositions = g.boardSlots.map((s) => s.cardId);
   const ownTrayCards = g.boardSlots.map((s) => ({ cardId: s.cardId, faces: s.faces, rotation: s.rotation }));
   const trayOrderRng = makeRng(`${g.seedCode}|${g.roundNum}|${g.lessonName}|trayorder|${g.playerNum}`);
   g.trayCards = shuffle(ownTrayCards.concat([g.distractorCard]), trayOrderRng);
+}
 
+function goToPresent() {
+  const g = state.game;
+  freezePresentDeck(g);
   g.presentBoard = [null, null, null, null];
   g.presentSelectedTrayIdx = null;
   g.revealed = false;
@@ -652,6 +655,8 @@ function init() {
   }
   if (state.game) {
     if (state.screen === "present") {
+      freezePresentDeck(state.game); // 修復舊版留下、可能沒對齊的候選卡資料
+      saveState();
       showScreen("present");
       renderPresent();
     } else {
