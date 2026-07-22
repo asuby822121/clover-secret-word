@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>🍀 密語幸運草</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="app-header">
+    <h1>🍀 密語幸運草</h1>
+    <button id="helpBtn" class="ghost-btn" type="button">玩法說明</button>
+  </header>
+
+  <!-- ============ 設定畫面 ============ -->
+  <section id="screen-setup" class="screen">
+
+    <div class="card-panel">
+      <h2>① 讀取題庫</h2>
+      <p class="hint">在 Google 試算表「檔案 → 共用 → 發布到網路」，格式選 CSV，把連結貼在下面。表格第一列（標題列）每一欄填一個課名，該欄底下每一列各填一個詞彙（一格一個詞，列數不限，不同課用不同欄）。系統會依照欄由左到右的順序，自動給每一課一個字母代號（A、B、C…）。</p>
+      <input id="csvUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/xxxx/pub?output=csv">
+      <button id="loadCsvBtn" class="primary-btn" type="button">讀取題庫</button>
+      <div id="csvStatus" class="status-line"></div>
+      <p class="hint" id="lessonHint"></p>
+      <div id="lessonList" class="lesson-list"></div>
+    </div>
+
+    <div class="card-panel">
+      <h2>② 牌局設定（所有人要輸入完全相同的內容）</h2>
+      <label>使用課數（輸入上面列出的字母，可多個，例如 A 或 ABC 代表合併多課詞庫；順序不影響結果）
+        <input id="courseLetters" type="text" placeholder="例如：A 或 ABC">
+      </label>
+      <div id="courseSummary" class="status-line"></div>
+      <label>牌局代碼
+        <input id="seedCode" type="text" placeholder="例如：西瓜派對">
+      </label>
+      <label>回合數（要重新發牌時，大家一起改成下一個數字）
+        <input id="roundNum" type="number" min="1" value="1">
+      </label>
+      <label>玩家總人數
+        <input id="numPlayers" type="number" min="2" max="12" value="4">
+      </label>
+    </div>
+
+    <div class="card-panel">
+      <h2>③ 我是第幾位玩家</h2>
+      <p class="hint">跟大家講好，每個人選一個不同的號碼（1 ~ 玩家總人數），只有你自己看得到自己的題目卡。</p>
+      <input id="myPlayerNum" type="number" min="1" value="1">
+      <button id="startBtn" class="primary-btn" type="button">進入我的板子</button>
+      <div id="setupError" class="status-line error"></div>
+    </div>
+  </section>
+
+  <!-- ============ 寫密語畫面 ============ -->
+  <section id="screen-writing" class="screen hidden">
+    <div class="phase-banner">✏️ 排出你的板子，寫下每一邊的密語（只有你自己看得到）</div>
+
+    <div class="board-wrap" id="writingBoard"></div>
+
+    <p class="hint center">點卡片可以旋轉方向；點兩張卡片可以互換位置。</p>
+
+    <button id="toPresentBtn" class="primary-btn wide" type="button">完成，進入展示模式</button>
+    <button id="backToSetupBtn1" class="ghost-btn wide" type="button">回設定頁</button>
+  </section>
+
+  <!-- ============ 展示畫面 ============ -->
+  <section id="screen-present" class="screen hidden">
+    <div class="phase-banner">📣 把螢幕轉向大家，一起討論怎麼把詞卡擺回去！</div>
+
+    <div class="board-wrap" id="presentBoard"></div>
+
+    <h3 class="tray-title">候選詞卡（可移入板子，不能旋轉）</h3>
+    <div class="tray" id="presentTray"></div>
+
+    <div class="present-actions">
+      <button id="revealBtn" class="primary-btn" type="button">顯示正確答案</button>
+      <button id="resetPresentBtn" class="ghost-btn" type="button">重新排列</button>
+    </div>
+    <div id="revealResult" class="status-line"></div>
+
+    <button id="backToSetupBtn2" class="ghost-btn wide" type="button">結束本輪，回設定頁</button>
+  </section>
+
+</div>
+
+<div id="helpModal" class="modal hidden">
+  <div class="modal-box">
+    <h2>玩法說明</h2>
+    <ol>
+      <li>大家先約好同一份 Google 試算表題庫連結、要用的課數、牌局代碼與玩家人數，每人再各自選一個不同的「我是第幾位玩家」。</li>
+      <li>每個人會拿到 4 張題目卡，隨機排在自己的 2×2 板子上。可以旋轉、互換位置。</li>
+      <li>板子四邊（上/右/下/左）各由相鄰兩張卡片碰在一起的兩個提示詞組成，請在該邊寫下你聯想到的密語答案。</li>
+      <li>四邊都寫完後，按「完成」。系統會拿掉你的 4 張卡、加入 1 張隨機干擾卡，共 5 張洗混。</li>
+      <li>輪到你時，把螢幕轉向大家，只顯示你寫的密語（卡片消失）。大家一起討論，把 5 張候選卡中的 4 張正確擺回板子（不能旋轉，只能決定放哪一格）。</li>
+      <li>討論結束可以按「顯示正確答案」核對。這個模式沒有計分，純粹輔助大家討論。</li>
+    </ol>
+    <button id="closeHelpBtn" class="primary-btn wide" type="button">關閉</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
