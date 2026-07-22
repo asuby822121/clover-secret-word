@@ -265,7 +265,7 @@ function renderLessonList() {
     lessonHint.textContent = "";
     return;
   }
-  lessonHint.textContent = "系統依讀取順序給的課程代號（在下面「使用課數」輸入要用的代號，多個用逗號或空白分隔）：";
+  lessonHint.textContent = "課程代號";
   const activeLetters = parseCourseLetters(courseLettersInput.value);
   keys.forEach((key, idx) => {
     const letter = letterForIndex(idx);
@@ -486,7 +486,7 @@ function renderWritingBoard() {
         <span class="word word-right">${right}</span>
         <span class="word word-down">${down}</span>
         <span class="word word-left">${left}</span>
-        <span class="center-mark">🍀</span>
+        <span class="center-mark">🧩</span>
       </div>`;
   };
 
@@ -609,7 +609,7 @@ function renderPresent() {
         <span class="word word-right">${right}</span>
         <span class="word word-down">${down}</span>
         <span class="word word-left">${left}</span>
-        <span class="center-mark">🍀</span>
+        <span class="center-mark">🧩</span>
       </div>`;
   };
 
@@ -649,7 +649,7 @@ function renderPresent() {
           <span class="word word-right">${right}</span>
           <span class="word word-down">${down}</span>
           <span class="word word-left">${left}</span>
-          <span class="center-mark">🍀</span>
+          <span class="center-mark">🧩</span>
         </div>`;
     })
     .join("");

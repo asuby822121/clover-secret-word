@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>🍀 密語幸運草</title>
+<title>🧩 密語拼圖</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
 
   <header class="app-header">
-    <h1>🍀 密語幸運草</h1>
+    <h1>🧩 密語拼圖</h1>
     <button id="helpBtn" class="ghost-btn" type="button">玩法說明</button>
   </header>
 
@@ -19,7 +19,6 @@
 
     <div class="card-panel">
       <h2>① 讀取題庫</h2>
-      <p class="hint">勾選要讀取的來源（可複選，例如同時勾「自訂詞彙」和「國七課文」，兩邊的課就會各自拿到不同字母，可以混著用）。表格第一列（標題列）每一欄填一個課名，該欄底下每一列各填一個詞彙（一格一個詞，列數不限，不同課用不同欄）。</p>
       <div class="checkbox-group" id="csvSourceGroup">
         <label><input type="checkbox" name="csvSource" value="自訂詞彙" checked> 自訂詞彙</label>
         <label><input type="checkbox" name="csvSource" value="國七課文"> 國七課文</label>
@@ -30,22 +29,21 @@
       <input id="csvUrl" type="url" class="hidden" placeholder="https://docs.google.com/spreadsheets/d/e/xxxx/pub?output=csv">
       <button id="loadCsvBtn" class="primary-btn" type="button">讀取題庫</button>
       <button id="downloadTemplateBtn" class="ghost-btn" type="button">下載範本</button>
-      <p class="hint">「下載範本」會下載目前勾選的第一個分頁的 CSV，你可以改內容後另外發布成自己的 Google 試算表，再勾選「自訂連結」貼上使用。</p>
       <div id="csvStatus" class="status-line"></div>
       <p class="hint" id="lessonHint"></p>
       <div id="lessonList" class="lesson-list"></div>
     </div>
 
     <div class="card-panel">
-      <h2>② 牌局設定（所有人要輸入完全相同的內容）</h2>
-      <label>使用課數（輸入上面列出的代號，可多個，用逗號或空白分隔，例如 A 或 A, C, AA 代表合併多課詞庫；順序不影響結果）
+      <h2>② 牌局設定</h2>
+      <label>課程代號
         <input id="courseLetters" type="text" placeholder="例如：A 或 A, C, AA">
       </label>
       <div id="courseSummary" class="status-line"></div>
       <label>牌局代碼
         <input id="seedCode" type="text" placeholder="例如：西瓜派對">
       </label>
-      <label>回合數（要重新發牌時，大家一起改成下一個數字）
+      <label>回合數
         <input id="roundNum" type="number" min="1" value="1">
       </label>
       <label>玩家總人數
@@ -55,7 +53,6 @@
 
     <div class="card-panel">
       <h2>③ 我是第幾位玩家</h2>
-      <p class="hint">跟大家講好，每個人選一個不同的號碼（1 ~ 玩家總人數），只有你自己看得到自己的題目卡。</p>
       <input id="myPlayerNum" type="number" min="1" value="1">
       <button id="startBtn" class="primary-btn" type="button">進入我的板子</button>
       <div id="setupError" class="status-line error"></div>
