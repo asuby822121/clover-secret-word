@@ -294,6 +294,11 @@ async function loadCsv() {
     const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const text = await res.text();
+    if (/^\s*<(!doctype|html)/i.test(text)) {
+      csvStatus.textContent = "這個連結讀到的是網頁（不是 CSV）。請到 Google 試算表「檔案 → 共用 → 發布到網路」，格式下拉選單選「逗號分隔值檔案 (.csv)」再重新複製連結（網址結尾應該是 output=csv，不是預覽用的 pubhtml 連結）。";
+      csvStatus.className = "status-line error";
+      return;
+    }
     const { lessons, order } = csvToLessons(text);
     const lessonCount = order.length;
     if (!lessonCount) {

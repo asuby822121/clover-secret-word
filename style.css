@@ -177,8 +177,8 @@ code {
 /* ---------------- Board layout ---------------- */
 .board-wrap {
   display: grid;
-  grid-template-columns: 70px 1fr 70px;
-  grid-template-rows: 70px 1fr 1fr 70px;
+  grid-template-columns: 70px minmax(0, 1fr) 70px;
+  grid-template-rows: 70px minmax(0, 1fr) minmax(0, 1fr) 70px;
   gap: 10px;
   max-width: 480px;
   margin: 0 auto 12px;
@@ -237,10 +237,11 @@ code {
   grid-column: 2;
   grid-row: 2 / span 2;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 1 / 1;
 }
 
@@ -254,7 +255,9 @@ code {
   grid-template-columns: 1fr 2fr 1fr;
   grid-template-rows: 1fr 2fr 1fr;
   place-items: center;
+  width: 100%;
   aspect-ratio: 1 / 1;
+  overflow: hidden;
   box-shadow: 0 3px 0 var(--card-border);
   user-select: none;
   transition: box-shadow 0.1s ease;
@@ -268,13 +271,19 @@ code {
   background: #f3fbf0;
 }
 .clover-card .word {
-  font-size: clamp(0.65rem, 2.6vw, 0.95rem);
+  font-size: clamp(0.6rem, 2.6vw, 0.95rem);
   font-weight: 700;
   color: var(--green-dark);
   text-align: center;
   line-height: 1.1;
   padding: 2px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
   word-break: break-all;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .clover-card .word-up     { grid-column: 2; grid-row: 1; }
 .clover-card .word-right  { grid-column: 3; grid-row: 2; }
