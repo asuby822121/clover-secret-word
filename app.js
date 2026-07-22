@@ -93,11 +93,14 @@ function letterForIndex(idx) {
 const STORAGE_KEY = "clover_secret_state_v1";
 const DIRS = ["up", "right", "down", "left"]; // 0=上 1=右 2=下 3=左
 const DIR_LABEL = { up: "上", right: "右", down: "下", left: "左" };
+const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT70qkZzxtiAb01pVFmHqgjZ7xFGTc4ZLzvSiDcbypccLkOPunYAt9WlFSDUHFN8lBZEZLgmHAM2uRo/pub?output=csv";
 
 let state = {
   lessons: {},          // lessonName -> [word,...]
   lessonOrder: [],       // lessonName 依讀取順序排列，索引對應字母 A/B/C...
   courseInput: "",       // 使用者輸入的課數字母
+  csvSource: "fixed",    // "fixed" 使用 DEFAULT_CSV_URL，"custom" 使用 customCsvUrl
+  customCsvUrl: "",
   screen: "setup",
   game: null,
 };
@@ -180,6 +183,8 @@ function buildGame({ seedCode, roundNum, numPlayers, playerNum, lessonName, word
 const el = (id) => document.getElementById(id);
 
 const csvUrlInput = el("csvUrl");
+const csvSourceFixedRadio = el("csvSourceFixed");
+const csvSourceCustomRadio = el("csvSourceCustom");
 const loadCsvBtn = el("loadCsvBtn");
 const csvStatus = el("csvStatus");
 const lessonHint = el("lessonHint");
@@ -279,8 +284,14 @@ function updateCourseSummary() {
   courseSummary.className = "status-line ok";
 }
 
+function applyCsvSourceUI() {
+  const isCustom = state.csvSource === "custom";
+  csvUrlInput.classList.toggle("hidden", !isCustom);
+  if (isCustom) csvUrlInput.value = state.customCsvUrl || "";
+}
+
 async function loadCsv() {
-  const url = csvUrlInput.value.trim();
+  const url = state.csvSource === "fixed" ? DEFAULT_CSV_URL : csvUrlInput.value.trim();
   if (!url) {
     csvStatus.textContent = "請先貼上 CSV 連結。";
     csvStatus.className = "status-line error";
@@ -626,6 +637,17 @@ function revealAnswer() {
    事件綁定
    ============================================================ */
 loadCsvBtn.addEventListener("click", loadCsv);
+[csvSourceFixedRadio, csvSourceCustomRadio].forEach((radio) => {
+  radio.addEventListener("change", () => {
+    if (radio.checked) state.csvSource = radio.value;
+    applyCsvSourceUI();
+    saveState();
+  });
+});
+csvUrlInput.addEventListener("input", () => {
+  state.customCsvUrl = csvUrlInput.value;
+  saveState();
+});
 courseLettersInput.addEventListener("input", () => {
   state.courseInput = courseLettersInput.value;
   saveState();
@@ -649,6 +671,8 @@ helpModal.addEventListener("click", (e) => { if (e.target === helpModal) helpMod
 function init() {
   loadState();
   courseLettersInput.value = state.courseInput || "";
+  (state.csvSource === "custom" ? csvSourceCustomRadio : csvSourceFixedRadio).checked = true;
+  applyCsvSourceUI();
   if (state.lessonOrder && state.lessonOrder.length) {
     renderLessonList();
     updateCourseSummary();

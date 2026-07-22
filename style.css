@@ -137,6 +137,28 @@ code {
 .status-line.error { color: var(--danger); font-weight: 700; }
 .status-line.ok { color: var(--green-dark); font-weight: 700; }
 
+.radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 4px 0 10px;
+}
+.radio-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--green-dark);
+  cursor: pointer;
+}
+.radio-group input[type="radio"] {
+  accent-color: var(--green-mid);
+  width: 16px;
+  height: 16px;
+}
+
 /* ---------------- Lesson chips ---------------- */
 .lesson-list {
   display: flex;
