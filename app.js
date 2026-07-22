@@ -158,17 +158,15 @@ function buildGame({ seedCode, roundNum, numPlayers, playerNum, lessonName, word
   });
 
   const trayRng = makeRng(seedStr + `|tray|${playerNum}`);
-  const trayCards = shuffle(
-    myCards.concat([distractor]).map((c) => ({ cardId: c.id, faces: c.faces, rotation: Math.floor(trayRng() * 4) })),
-    trayRng
-  );
+  const distractorCard = { cardId: distractor.id, faces: distractor.faces, rotation: Math.floor(trayRng() * 4) };
 
   return {
     seedCode, roundNum, numPlayers, playerNum, lessonName,
     boardSlots,              // 寫密語畫面：4格 [TL,TR,BL,BR]
     answers: ["", "", "", ""], // 上/右/下/左 的密語答案
-    correctPositions: boardSlots.map((s) => s.cardId), // 正確擺放（用於核對）
-    trayCards,                // 展示模式的候選卡（含 1 張干擾卡）
+    correctPositions: boardSlots.map((s) => s.cardId), // 正確擺放（進入展示模式時會依最終板子重新計算）
+    distractorCard,           // 展示模式用的干擾卡（進入展示模式時才會跟自己的卡一起洗成候選卡）
+    trayCards: [],            // 展示模式的候選卡（進入展示模式時才會產生，需與寫密語當下的最終排列/旋轉一致）
     presentBoard: [null, null, null, null],
     selected: null,
     presentSelectedTrayIdx: null,
@@ -473,6 +471,13 @@ function onCardClick(slotIdx) {
 
 function goToPresent() {
   const g = state.game;
+  // 凍結目前板子上的最終排列與旋轉（含玩家手動旋轉/互換的結果），
+  // 展示模式的候選卡與正確答案都要以此為準，密語才對得上。
+  g.correctPositions = g.boardSlots.map((s) => s.cardId);
+  const ownTrayCards = g.boardSlots.map((s) => ({ cardId: s.cardId, faces: s.faces, rotation: s.rotation }));
+  const trayOrderRng = makeRng(`${g.seedCode}|${g.roundNum}|${g.lessonName}|trayorder|${g.playerNum}`);
+  g.trayCards = shuffle(ownTrayCards.concat([g.distractorCard]), trayOrderRng);
+
   g.presentBoard = [null, null, null, null];
   g.presentSelectedTrayIdx = null;
   g.revealed = false;
