@@ -119,10 +119,12 @@ const SHEET_PRESETS = {
 };
 
 let state = {
-  lessons: {},          // lessonName -> [word,...]
-  lessonOrder: [],       // lessonName 依讀取順序排列，索引對應字母 A/B/C...
+  lessons: {},          // key -> [word,...]（key 在多來源時會加上來源前綴以避免撞名）
+  lessonOrder: [],       // key 依讀取順序排列，索引對應字母 A/B/C...
+  lessonDisplay: {},     // key -> 顯示用課名（多來源時會標註來源）
   courseInput: "",       // 使用者輸入的課數字母
-  csvSource: "preset:自訂詞彙", // "preset:<分頁名稱>" 或 "custom"
+  sourcesChecked: ["自訂詞彙"], // 目前勾選的預設分頁
+  customUrlEnabled: false,
   customCsvUrl: "",
   screen: "setup",
   game: null,
@@ -206,8 +208,10 @@ function buildGame({ seedCode, roundNum, numPlayers, playerNum, lessonName, word
 const el = (id) => document.getElementById(id);
 
 const csvUrlInput = el("csvUrl");
-const csvSourceRadios = () => Array.from(document.querySelectorAll('input[name="csvSource"]'));
+const csvSourceCheckboxes = () => Array.from(document.querySelectorAll('input[name="csvSource"]'));
+const csvSourceCustomToggle = el("csvSourceCustomToggle");
 const loadCsvBtn = el("loadCsvBtn");
+const downloadTemplateBtn = el("downloadTemplateBtn");
 const csvStatus = el("csvStatus");
 const lessonHint = el("lessonHint");
 const lessonList = el("lessonList");
@@ -255,19 +259,19 @@ function showScreen(name) {
    ① 讀取題庫
    ============================================================ */
 function renderLessonList() {
-  const names = state.lessonOrder;
+  const keys = state.lessonOrder;
   lessonList.innerHTML = "";
-  if (!names.length) {
+  if (!keys.length) {
     lessonHint.textContent = "";
     return;
   }
   lessonHint.textContent = "系統依讀取順序給的課程代號（在下面「使用課數」輸入要用的代號，多個用逗號或空白分隔）：";
   const activeLetters = parseCourseLetters(courseLettersInput.value);
-  names.forEach((name, idx) => {
+  keys.forEach((key, idx) => {
     const letter = letterForIndex(idx);
     const chip = document.createElement("span");
     chip.className = "lesson-chip" + (activeLetters.includes(letter) ? " selected" : "");
-    chip.textContent = `${letter} · ${name}（${state.lessons[name].length} 詞）`;
+    chip.textContent = `${letter} · ${state.lessonDisplay[key] || key}（${state.lessons[key].length} 詞）`;
     lessonList.appendChild(chip);
   });
 }
@@ -300,59 +304,108 @@ function updateCourseSummary() {
     courseSummary.className = "status-line error";
     return;
   }
-  const names = valid.map((l) => state.lessonOrder[indexForLetter(l)]);
-  const totalWords = names.reduce((sum, n) => sum + state.lessons[n].length, 0);
-  courseSummary.textContent = `將使用：${valid.map((l, i) => `${l}(${names[i]})`).join("、")}，共 ${totalWords} 詞`;
+  const keys = valid.map((l) => state.lessonOrder[indexForLetter(l)]);
+  const totalWords = keys.reduce((sum, k) => sum + state.lessons[k].length, 0);
+  courseSummary.textContent = `將使用：${valid.map((l, i) => `${l}(${state.lessonDisplay[keys[i]] || keys[i]})`).join("、")}，共 ${totalWords} 詞`;
   courseSummary.className = "status-line ok";
 }
 
 function applyCsvSourceUI() {
-  const isCustom = state.csvSource === "custom";
-  csvUrlInput.classList.toggle("hidden", !isCustom);
-  if (isCustom) csvUrlInput.value = state.customCsvUrl || "";
+  csvUrlInput.classList.toggle("hidden", !state.customUrlEnabled);
+  if (state.customUrlEnabled) csvUrlInput.value = state.customCsvUrl || "";
 }
 
-function urlForCsvSource() {
-  if (state.csvSource === "custom") return csvUrlInput.value.trim();
-  const sheetName = state.csvSource.slice("preset:".length);
-  return SHEET_PRESETS[sheetName] || "";
+// 回傳目前勾選的來源清單 [{label, url}, ...]，依畫面上的勾選順序排列
+function selectedSources() {
+  const sources = [];
+  csvSourceCheckboxes().forEach((cb) => {
+    if (cb.checked) sources.push({ label: cb.value, url: SHEET_PRESETS[cb.value] });
+  });
+  if (state.customUrlEnabled && csvUrlInput.value.trim()) {
+    sources.push({ label: "自訂連結", url: csvUrlInput.value.trim() });
+  }
+  return sources;
 }
 
 async function loadCsv() {
-  const url = urlForCsvSource();
-  if (!url) {
-    csvStatus.textContent = "請先貼上 CSV 連結。";
+  const sources = selectedSources();
+  if (!sources.length) {
+    csvStatus.textContent = "請至少勾選一個題庫來源。";
     csvStatus.className = "status-line error";
     return;
   }
   csvStatus.textContent = "讀取中…";
   csvStatus.className = "status-line";
   try {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const text = await res.text();
-    if (/^\s*<(!doctype|html)/i.test(text)) {
-      csvStatus.textContent = "這個連結讀到的是網頁（不是 CSV）。請到 Google 試算表「檔案 → 共用 → 發布到網路」，格式下拉選單選「逗號分隔值檔案 (.csv)」再重新複製連結（網址結尾應該是 output=csv，不是預覽用的 pubhtml 連結）。";
-      csvStatus.className = "status-line error";
-      return;
-    }
-    const { lessons, order } = csvToLessons(text);
-    const lessonCount = order.length;
-    if (!lessonCount) {
+    const fetched = await Promise.all(sources.map(async (src) => {
+      const res = await fetch(src.url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`${src.label}：HTTP ${res.status}`);
+      const text = await res.text();
+      if (/^\s*<(!doctype|html)/i.test(text)) {
+        throw new Error(`${src.label}：讀到的是網頁不是 CSV，請確認發布格式選的是 CSV（網址結尾應為 output=csv）`);
+      }
+      return { label: src.label, ...csvToLessons(text) };
+    }));
+
+    const lessons = {};
+    const order = [];
+    const display = {};
+    const multiSource = fetched.length > 1;
+    fetched.forEach(({ label, lessons: subLessons, order: subOrder }) => {
+      subOrder.forEach((name) => {
+        const key = `${label}::${name}`;
+        lessons[key] = subLessons[name];
+        order.push(key);
+        display[key] = multiSource ? `${name}（${label}）` : name;
+      });
+    });
+
+    if (!order.length) {
       csvStatus.textContent = "讀不到資料，請確認第一列（標題列）每一欄有填課名，該欄底下有詞彙。";
       csvStatus.className = "status-line error";
       return;
     }
     state.lessons = lessons;
     state.lessonOrder = order;
-    const lastLetter = letterForIndex(Math.min(lessonCount, 26) - 1);
-    csvStatus.textContent = `讀取成功，共 ${lessonCount} 個課數（字母 A ~ ${lastLetter}）。`;
+    state.lessonDisplay = display;
+    const lastLetter = letterForIndex(order.length - 1);
+    csvStatus.textContent = `讀取成功，共 ${order.length} 個課數（字母 A ~ ${lastLetter}，來源：${sources.map((s) => s.label).join("、")}）。`;
     csvStatus.className = "status-line ok";
     renderLessonList();
     updateCourseSummary();
     saveState();
   } catch (err) {
-    csvStatus.textContent = "讀取失敗，請確認連結是否為「發布到網路」的 CSV 連結。（" + err.message + "）";
+    csvStatus.textContent = "讀取失敗。（" + err.message + "）";
+    csvStatus.className = "status-line error";
+  }
+}
+
+async function downloadTemplate() {
+  const sources = selectedSources();
+  if (!sources.length) {
+    csvStatus.textContent = "請先勾選至少一個題庫來源再下載範本。";
+    csvStatus.className = "status-line error";
+    return;
+  }
+  const target = sources[0];
+  csvStatus.textContent = "下載範本中…";
+  csvStatus.className = "status-line";
+  try {
+    const res = await fetch(target.url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    const blob = new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${target.label}範本.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+    csvStatus.textContent = `已下載「${target.label}」的範本，你可以改內容後另外發布成自己的 Google 試算表，再勾選「自訂連結」貼上使用。`;
+    csvStatus.className = "status-line ok";
+  } catch (err) {
+    csvStatus.textContent = "範本下載失敗。（" + err.message + "）";
     csvStatus.className = "status-line error";
   }
 }
@@ -665,12 +718,17 @@ function revealAnswer() {
    事件綁定
    ============================================================ */
 loadCsvBtn.addEventListener("click", loadCsv);
-csvSourceRadios().forEach((radio) => {
-  radio.addEventListener("change", () => {
-    if (radio.checked) state.csvSource = radio.value;
-    applyCsvSourceUI();
+downloadTemplateBtn.addEventListener("click", downloadTemplate);
+csvSourceCheckboxes().forEach((cb) => {
+  cb.addEventListener("change", () => {
+    state.sourcesChecked = csvSourceCheckboxes().filter((c) => c.checked).map((c) => c.value);
     saveState();
   });
+});
+csvSourceCustomToggle.addEventListener("change", () => {
+  state.customUrlEnabled = csvSourceCustomToggle.checked;
+  applyCsvSourceUI();
+  saveState();
 });
 csvUrlInput.addEventListener("input", () => {
   state.customCsvUrl = csvUrlInput.value;
@@ -699,9 +757,9 @@ helpModal.addEventListener("click", (e) => { if (e.target === helpModal) helpMod
 function init() {
   loadState();
   courseLettersInput.value = state.courseInput || "";
-  const matchedRadio = csvSourceRadios().find((r) => r.value === state.csvSource);
-  if (matchedRadio) matchedRadio.checked = true;
-  else state.csvSource = "preset:自訂詞彙";
+  const checkedSet = new Set(state.sourcesChecked || ["自訂詞彙"]);
+  csvSourceCheckboxes().forEach((cb) => { cb.checked = checkedSet.has(cb.value); });
+  csvSourceCustomToggle.checked = !!state.customUrlEnabled;
   applyCsvSourceUI();
   if (state.lessonOrder && state.lessonOrder.length) {
     renderLessonList();

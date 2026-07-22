@@ -81,6 +81,17 @@ button:active { transform: translateY(2px); }
 .ghost-btn:active { box-shadow: 0 1px 0 var(--card-border); }
 
 .wide { display: block; width: 100%; margin-top: 10px; }
+#downloadTemplateBtn { margin-left: 8px; }
+
+.app-footer {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #4c6f52;
+  line-height: 1.6;
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--card-border);
+}
 
 /* ---------------- Panels ---------------- */
 .card-panel {
@@ -137,13 +148,13 @@ code {
 .status-line.error { color: var(--danger); font-weight: 700; }
 .status-line.ok { color: var(--green-dark); font-weight: 700; }
 
-.radio-group {
+.radio-group, .checkbox-group {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 18px;
   margin: 4px 0 10px;
 }
-.radio-group label {
+.radio-group label, .checkbox-group label {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -153,7 +164,7 @@ code {
   color: var(--green-dark);
   cursor: pointer;
 }
-.radio-group input[type="radio"] {
+.radio-group input[type="radio"], .checkbox-group input[type="checkbox"] {
   accent-color: var(--green-mid);
   width: 16px;
   height: 16px;

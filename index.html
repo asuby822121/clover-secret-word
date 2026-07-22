@@ -19,16 +19,18 @@
 
     <div class="card-panel">
       <h2>① 讀取題庫</h2>
-      <p class="hint">在 Google 試算表「檔案 → 共用 → 發布到網路」，格式選 CSV，把連結貼在下面。表格第一列（標題列）每一欄填一個課名，該欄底下每一列各填一個詞彙（一格一個詞，列數不限，不同課用不同欄）。系統會依照欄由左到右的順序，自動給每一課一個字母代號（A、B、C…）。</p>
-      <div class="radio-group" id="csvSourceGroup">
-        <label><input type="radio" name="csvSource" value="preset:自訂詞彙" checked> 自訂詞彙</label>
-        <label><input type="radio" name="csvSource" value="preset:國七課文"> 國七課文</label>
-        <label><input type="radio" name="csvSource" value="preset:國八課文"> 國八課文</label>
-        <label><input type="radio" name="csvSource" value="preset:國九課文"> 國九課文</label>
-        <label><input type="radio" name="csvSource" value="custom"> 貼上其他連結</label>
+      <p class="hint">勾選要讀取的來源（可複選，例如同時勾「自訂詞彙」和「國七課文」，兩邊的課就會各自拿到不同字母，可以混著用）。表格第一列（標題列）每一欄填一個課名，該欄底下每一列各填一個詞彙（一格一個詞，列數不限，不同課用不同欄）。</p>
+      <div class="checkbox-group" id="csvSourceGroup">
+        <label><input type="checkbox" name="csvSource" value="自訂詞彙" checked> 自訂詞彙</label>
+        <label><input type="checkbox" name="csvSource" value="國七課文"> 國七課文</label>
+        <label><input type="checkbox" name="csvSource" value="國八課文"> 國八課文</label>
+        <label><input type="checkbox" name="csvSource" value="國九課文"> 國九課文</label>
+        <label><input type="checkbox" id="csvSourceCustomToggle"> 自訂連結：</label>
       </div>
       <input id="csvUrl" type="url" class="hidden" placeholder="https://docs.google.com/spreadsheets/d/e/xxxx/pub?output=csv">
       <button id="loadCsvBtn" class="primary-btn" type="button">讀取題庫</button>
+      <button id="downloadTemplateBtn" class="ghost-btn" type="button">下載範本</button>
+      <p class="hint">「下載範本」會下載目前勾選的第一個分頁的 CSV，你可以改內容後另外發布成自己的 Google 試算表，再勾選「自訂連結」貼上使用。</p>
       <div id="csvStatus" class="status-line"></div>
       <p class="hint" id="lessonHint"></p>
       <div id="lessonList" class="lesson-list"></div>
@@ -89,6 +91,8 @@
 
     <button id="backToSetupBtn2" class="ghost-btn wide" type="button">結束本輪，回設定頁</button>
   </section>
+
+  <footer class="app-footer">Copyright 2026 Carrie Chu<br>維護信箱：lavender931@gmail.com</footer>
 
 </div>
 
