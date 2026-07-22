@@ -285,12 +285,12 @@ code {
   border: 3px solid var(--green-mid);
   border-radius: 14px;
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
-  grid-template-rows: 1fr 2fr 1fr;
+  grid-template-columns: 1.3fr 1fr 1.3fr;
+  grid-template-rows: 1.3fr 1fr 1.3fr;
   place-items: center;
   width: 100%;
   aspect-ratio: 1 / 1;
-  overflow: hidden;
+  overflow: visible;
   box-shadow: 0 3px 0 var(--card-border);
   user-select: none;
   transition: box-shadow 0.1s ease;
@@ -304,19 +304,14 @@ code {
   background: #f3fbf0;
 }
 .clover-card .word {
-  font-size: clamp(0.6rem, 2.6vw, 0.95rem);
+  font-size: clamp(0.5rem, 2.4vw, 0.95rem);
   font-weight: 700;
   color: var(--green-dark);
   text-align: center;
-  line-height: 1.1;
+  line-height: 1.15;
   padding: 2px;
   max-width: 100%;
-  max-height: 100%;
-  overflow: hidden;
   word-break: break-all;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .clover-card .word-up     { grid-column: 2; grid-row: 1; }
 .clover-card .word-right  { grid-column: 3; grid-row: 2; }
