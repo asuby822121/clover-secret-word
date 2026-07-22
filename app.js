@@ -83,8 +83,25 @@ function csvToLessons(text) {
   return { lessons, order };
 }
 
+// 0-based index -> 試算表欄位式代號（A,B,...,Z,AA,AB,...），不限 26 個
 function letterForIndex(idx) {
-  return idx < 26 ? String.fromCharCode(65 + idx) : null;
+  let n = idx + 1;
+  let s = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+// 試算表欄位式代號 -> 0-based index（letterForIndex 的反函數）
+function indexForLetter(label) {
+  let n = 0;
+  for (const ch of label) {
+    n = n * 26 + (ch.charCodeAt(0) - 64);
+  }
+  return n - 1;
 }
 
 /* ============================================================
@@ -239,11 +256,10 @@ function renderLessonList() {
     lessonHint.textContent = "";
     return;
   }
-  lessonHint.textContent = "系統依讀取順序給的課程字母（在下面「使用課數」輸入要用的字母）：";
+  lessonHint.textContent = "系統依讀取順序給的課程代號（在下面「使用課數」輸入要用的代號，多個用逗號或空白分隔）：";
   const activeLetters = parseCourseLetters(courseLettersInput.value);
   names.forEach((name, idx) => {
     const letter = letterForIndex(idx);
-    if (!letter) return; // 超過 26 課無法再用字母選取
     const chip = document.createElement("span");
     chip.className = "lesson-chip" + (activeLetters.includes(letter) ? " selected" : "");
     chip.textContent = `${letter} · ${name}（${state.lessons[name].length} 詞）`;
@@ -252,14 +268,15 @@ function renderLessonList() {
 }
 
 function parseCourseLetters(raw) {
-  return Array.from(new Set((raw || "").toUpperCase().replace(/[^A-Z]/g, "").split(""))).filter(Boolean).sort();
+  const tokens = (raw || "").toUpperCase().split(/[,\s]+/).map((t) => t.trim()).filter(Boolean).filter((t) => /^[A-Z]+$/.test(t));
+  return Array.from(new Set(tokens)).sort((a, b) => indexForLetter(a) - indexForLetter(b));
 }
 
 function courseSelectionFromLetters(letters) {
   const valid = [];
   const invalid = [];
   letters.forEach((l) => {
-    if (l.charCodeAt(0) - 65 < state.lessonOrder.length) valid.push(l);
+    if (indexForLetter(l) < state.lessonOrder.length) valid.push(l);
     else invalid.push(l);
   });
   return { valid, invalid };
@@ -278,7 +295,7 @@ function updateCourseSummary() {
     courseSummary.className = "status-line error";
     return;
   }
-  const names = valid.map((l) => state.lessonOrder[l.charCodeAt(0) - 65]);
+  const names = valid.map((l) => state.lessonOrder[indexForLetter(l)]);
   const totalWords = names.reduce((sum, n) => sum + state.lessons[n].length, 0);
   courseSummary.textContent = `將使用：${valid.map((l, i) => `${l}(${names[i]})`).join("、")}，共 ${totalWords} 詞`;
   courseSummary.className = "status-line ok";
@@ -363,7 +380,7 @@ function startGame() {
     return;
   }
 
-  const lessonNames = valid.map((l) => state.lessonOrder[l.charCodeAt(0) - 65]);
+  const lessonNames = valid.map((l) => state.lessonOrder[indexForLetter(l)]);
   const words = lessonNames.flatMap((n) => state.lessons[n]);
   const courseCode = valid.join("");
   const game = buildGame({
