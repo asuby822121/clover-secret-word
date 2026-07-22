@@ -20,9 +20,12 @@
     <div class="card-panel">
       <h2>① 讀取題庫</h2>
       <p class="hint">在 Google 試算表「檔案 → 共用 → 發布到網路」，格式選 CSV，把連結貼在下面。表格第一列（標題列）每一欄填一個課名，該欄底下每一列各填一個詞彙（一格一個詞，列數不限，不同課用不同欄）。系統會依照欄由左到右的順序，自動給每一課一個字母代號（A、B、C…）。</p>
-      <div class="radio-group">
-        <label><input type="radio" name="csvSource" id="csvSourceFixed" value="fixed" checked> 使用固定題庫連結</label>
-        <label><input type="radio" name="csvSource" id="csvSourceCustom" value="custom"> 貼上其他連結</label>
+      <div class="radio-group" id="csvSourceGroup">
+        <label><input type="radio" name="csvSource" value="preset:自訂詞彙" checked> 自訂詞彙</label>
+        <label><input type="radio" name="csvSource" value="preset:國七課文"> 國七課文</label>
+        <label><input type="radio" name="csvSource" value="preset:國八課文"> 國八課文</label>
+        <label><input type="radio" name="csvSource" value="preset:國九課文"> 國九課文</label>
+        <label><input type="radio" name="csvSource" value="custom"> 貼上其他連結</label>
       </div>
       <input id="csvUrl" type="url" class="hidden" placeholder="https://docs.google.com/spreadsheets/d/e/xxxx/pub?output=csv">
       <button id="loadCsvBtn" class="primary-btn" type="button">讀取題庫</button>

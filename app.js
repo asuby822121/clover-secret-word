@@ -110,13 +110,19 @@ function indexForLetter(label) {
 const STORAGE_KEY = "clover_secret_state_v1";
 const DIRS = ["up", "right", "down", "left"]; // 0=上 1=右 2=下 3=左
 const DIR_LABEL = { up: "上", right: "右", down: "下", left: "左" };
-const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT70qkZzxtiAb01pVFmHqgjZ7xFGTc4ZLzvSiDcbypccLkOPunYAt9WlFSDUHFN8lBZEZLgmHAM2uRo/pub?output=csv";
+const PUBLISHED_DOC_ID = "2PACX-1vT70qkZzxtiAb01pVFmHqgjZ7xFGTc4ZLzvSiDcbypccLkOPunYAt9WlFSDUHFN8lBZEZLgmHAM2uRo";
+const SHEET_PRESETS = {
+  "自訂詞彙": `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_DOC_ID}/pub?gid=0&single=true&output=csv`,
+  "國七課文": `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_DOC_ID}/pub?gid=328762313&single=true&output=csv`,
+  "國八課文": `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_DOC_ID}/pub?gid=874274503&single=true&output=csv`,
+  "國九課文": `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_DOC_ID}/pub?gid=1350541064&single=true&output=csv`,
+};
 
 let state = {
   lessons: {},          // lessonName -> [word,...]
   lessonOrder: [],       // lessonName 依讀取順序排列，索引對應字母 A/B/C...
   courseInput: "",       // 使用者輸入的課數字母
-  csvSource: "fixed",    // "fixed" 使用 DEFAULT_CSV_URL，"custom" 使用 customCsvUrl
+  csvSource: "preset:自訂詞彙", // "preset:<分頁名稱>" 或 "custom"
   customCsvUrl: "",
   screen: "setup",
   game: null,
@@ -200,8 +206,7 @@ function buildGame({ seedCode, roundNum, numPlayers, playerNum, lessonName, word
 const el = (id) => document.getElementById(id);
 
 const csvUrlInput = el("csvUrl");
-const csvSourceFixedRadio = el("csvSourceFixed");
-const csvSourceCustomRadio = el("csvSourceCustom");
+const csvSourceRadios = () => Array.from(document.querySelectorAll('input[name="csvSource"]'));
 const loadCsvBtn = el("loadCsvBtn");
 const csvStatus = el("csvStatus");
 const lessonHint = el("lessonHint");
@@ -307,8 +312,14 @@ function applyCsvSourceUI() {
   if (isCustom) csvUrlInput.value = state.customCsvUrl || "";
 }
 
+function urlForCsvSource() {
+  if (state.csvSource === "custom") return csvUrlInput.value.trim();
+  const sheetName = state.csvSource.slice("preset:".length);
+  return SHEET_PRESETS[sheetName] || "";
+}
+
 async function loadCsv() {
-  const url = state.csvSource === "fixed" ? DEFAULT_CSV_URL : csvUrlInput.value.trim();
+  const url = urlForCsvSource();
   if (!url) {
     csvStatus.textContent = "請先貼上 CSV 連結。";
     csvStatus.className = "status-line error";
@@ -381,7 +392,7 @@ function startGame() {
   }
 
   const lessonNames = valid.map((l) => state.lessonOrder[indexForLetter(l)]);
-  const words = lessonNames.flatMap((n) => state.lessons[n]);
+  const words = Array.from(new Set(lessonNames.flatMap((n) => state.lessons[n])));
   const courseCode = valid.join("");
   const game = buildGame({
     seedCode, roundNum, numPlayers, playerNum,
@@ -654,7 +665,7 @@ function revealAnswer() {
    事件綁定
    ============================================================ */
 loadCsvBtn.addEventListener("click", loadCsv);
-[csvSourceFixedRadio, csvSourceCustomRadio].forEach((radio) => {
+csvSourceRadios().forEach((radio) => {
   radio.addEventListener("change", () => {
     if (radio.checked) state.csvSource = radio.value;
     applyCsvSourceUI();
@@ -688,7 +699,9 @@ helpModal.addEventListener("click", (e) => { if (e.target === helpModal) helpMod
 function init() {
   loadState();
   courseLettersInput.value = state.courseInput || "";
-  (state.csvSource === "custom" ? csvSourceCustomRadio : csvSourceFixedRadio).checked = true;
+  const matchedRadio = csvSourceRadios().find((r) => r.value === state.csvSource);
+  if (matchedRadio) matchedRadio.checked = true;
+  else state.csvSource = "preset:自訂詞彙";
   applyCsvSourceUI();
   if (state.lessonOrder && state.lessonOrder.length) {
     renderLessonList();
