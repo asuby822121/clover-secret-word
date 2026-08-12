@@ -20,7 +20,7 @@
     <div class="card-panel">
       <h2>① 讀取題庫</h2>
       <div class="checkbox-group" id="csvSourceGroup">
-        <label><input type="checkbox" name="csvSource" value="自訂詞彙" checked> 自訂詞彙</label>
+        <label><input type="checkbox" name="csvSource" value="自訂詞彙" checked> 常見詞語（自動補字數用）</label>
         <label><input type="checkbox" name="csvSource" value="國七課文"> 國七課文</label>
         <label><input type="checkbox" name="csvSource" value="國八課文"> 國八課文</label>
         <label><input type="checkbox" name="csvSource" value="國九課文"> 國九課文</label>
@@ -75,10 +75,13 @@
   <section id="screen-present" class="screen hidden">
     <div class="phase-banner">📣 把螢幕轉向大家，一起討論怎麼把詞卡擺回去！</div>
 
-    <div class="board-wrap" id="presentBoard"></div>
-
-    <h3 class="tray-title">候選詞卡</h3>
-    <div class="tray" id="presentTray"></div>
+    <div class="present-layout">
+      <div class="board-wrap" id="presentBoard"></div>
+      <div class="tray-col">
+        <h3 class="tray-title">候選詞卡</h3>
+        <div class="tray" id="presentTray"></div>
+      </div>
+    </div>
 
     <div class="present-actions">
       <button id="revealBtn" class="primary-btn" type="button">顯示正確答案</button>

@@ -357,16 +357,37 @@ code {
 }
 .rotate-btn:active { transform: translateY(1px) rotate(20deg); }
 
+/* ---------------- Present layout（畫布靠左，候選卡靠右直式一欄，盡量橫式展開） ---------------- */
+.present-layout {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+}
+.present-layout .board-wrap {
+  margin: 0;
+  flex: 0 1 480px;
+}
+.tray-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 110px;
+  flex-shrink: 0;
+}
+
 /* ---------------- Tray (present phase) ---------------- */
 .tray-title {
   text-align: center;
   color: var(--accent);
-  margin: 10px 0 6px;
+  margin: 0 0 10px;
 }
 .tray {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   gap: 10px;
   margin-bottom: 16px;
 }

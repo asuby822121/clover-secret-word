@@ -122,6 +122,7 @@ let state = {
   lessons: {},          // key -> [word,...]（key 在多來源時會加上來源前綴以避免撞名）
   lessonOrder: [],       // key 依讀取順序排列，索引對應字母 A/B/C...
   lessonDisplay: {},     // key -> 顯示用課名（多來源時會標註來源）
+  commonWords: [],       // 常見詞語（原「自訂詞彙」分頁）攤平去重後的詞庫，不佔用課程字母，只用來自動補字數
   courseInput: "",       // 使用者輸入的課數字母
   sourcesChecked: ["自訂詞彙"], // 目前勾選的預設分頁
   customUrlEnabled: false,
@@ -320,8 +321,23 @@ function updateCourseSummary() {
     return;
   }
   const keys = valid.map((l) => state.lessonOrder[indexForLetter(l)]);
-  const totalWords = keys.reduce((sum, k) => sum + state.lessons[k].length, 0);
-  courseSummary.textContent = `將使用：${valid.map((l, i) => `${l}(${state.lessonDisplay[keys[i]] || keys[i]})`).join("、")}，共 ${totalWords} 詞`;
+  const words = Array.from(new Set(keys.flatMap((k) => state.lessons[k])));
+  const totalWords = words.length;
+
+  const numPlayers = parseInt(numPlayersInput.value, 10) || 0;
+  let extra = "";
+  if (numPlayers >= 2) {
+    const neededWords = numPlayers * 5 * 4;
+    if (totalWords < neededWords) {
+      const shortfall = neededWords - totalWords;
+      const poolSize = (state.commonWords || []).filter((w) => !words.includes(w)).length;
+      extra = poolSize >= shortfall
+        ? `，字數不足將自動從常見詞語補 ${shortfall} 詞`
+        : `，字數不足且常見詞語庫存也不夠（還缺 ${shortfall - poolSize} 詞）`;
+    }
+  }
+
+  courseSummary.textContent = `將使用：${valid.map((l, i) => `${l}(${state.lessonDisplay[keys[i]] || keys[i]})`).join("、")}，共 ${totalWords} 詞${extra}`;
   courseSummary.className = "status-line ok";
 }
 
@@ -362,11 +378,18 @@ async function loadCsv() {
       return { label: src.label, ...csvToLessons(text) };
     }));
 
+    // 「常見詞語」（自訂詞彙分頁）不佔用課程字母，攤平去重後只當作補字數的詞庫
+    const commonFetched = fetched.find((f) => f.label === "自訂詞彙");
+    const courseFetched = fetched.filter((f) => f.label !== "自訂詞彙");
+    const commonWords = commonFetched
+      ? Array.from(new Set(commonFetched.order.flatMap((name) => commonFetched.lessons[name])))
+      : [];
+
     const lessons = {};
     const order = [];
     const display = {};
-    const multiSource = fetched.length > 1;
-    fetched.forEach(({ label, lessons: subLessons, order: subOrder }) => {
+    const multiSource = courseFetched.length > 1;
+    courseFetched.forEach(({ label, lessons: subLessons, order: subOrder }) => {
       subOrder.forEach((name) => {
         const key = `${label}::${name}`;
         lessons[key] = subLessons[name];
@@ -375,16 +398,21 @@ async function loadCsv() {
       });
     });
 
+    state.commonWords = commonWords;
+
     if (!order.length) {
-      csvStatus.textContent = "讀不到資料，請確認第一列（標題列）每一欄有填課名，該欄底下有詞彙。";
+      csvStatus.textContent = commonFetched
+        ? `已讀取常見詞語 ${commonWords.length} 詞，但沒有勾選任何課文範圍（或自訂連結），請至少選一個課程來源才能產生課程代號。`
+        : "讀不到資料，請確認第一列（標題列）每一欄有填課名，該欄底下有詞彙。";
       csvStatus.className = "status-line error";
+      saveState();
       return;
     }
     state.lessons = lessons;
     state.lessonOrder = order;
     state.lessonDisplay = display;
     const lastLetter = letterForIndex(order.length - 1);
-    csvStatus.textContent = `讀取成功，共 ${order.length} 個課數（字母 A ~ ${lastLetter}，來源：${sources.map((s) => s.label).join("、")}）。`;
+    csvStatus.textContent = `讀取成功，共 ${order.length} 個課數（字母 A ~ ${lastLetter}，來源：${courseFetched.map((s) => s.label).join("、")}）${commonFetched ? `，常見詞語 ${commonWords.length} 詞已備用於自動補字數` : ""}。`;
     csvStatus.className = "status-line ok";
     renderLessonList();
     updateCourseSummary();
@@ -460,8 +488,19 @@ function startGame() {
   }
 
   const lessonNames = valid.map((l) => state.lessonOrder[indexForLetter(l)]);
-  const words = Array.from(new Set(lessonNames.flatMap((n) => state.lessons[n])));
+  let words = Array.from(new Set(lessonNames.flatMap((n) => state.lessons[n])));
   const courseCode = valid.join("");
+
+  // 課文範圍詞數不夠湊出這個人數需要的卡片數時，從常見詞語自動抽字補滿（跟 buildGame 同一套種子邏輯，確保每位玩家算出同一副牌）
+  const neededWords = numPlayers * 5 * 4;
+  if (words.length < neededWords) {
+    const shortfall = neededWords - words.length;
+    const pool = (state.commonWords || []).filter((w) => !words.includes(w));
+    const backfillRng = makeRng(`${seedCode}|${roundNum}|${courseCode}|backfill`);
+    const picked = shuffle(pool, backfillRng).slice(0, shortfall);
+    words = words.concat(picked);
+  }
+
   const game = buildGame({
     seedCode, roundNum, numPlayers, playerNum,
     lessonName: courseCode,
@@ -755,6 +794,7 @@ courseLettersInput.addEventListener("input", () => {
   renderLessonList();
   updateCourseSummary();
 });
+numPlayersInput.addEventListener("input", updateCourseSummary);
 startBtn.addEventListener("click", startGame);
 toPresentBtn.addEventListener("click", goToPresent);
 backToSetupBtn1.addEventListener("click", () => showScreen("setup"));
