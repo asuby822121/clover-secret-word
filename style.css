@@ -357,7 +357,7 @@ code {
 }
 .rotate-btn:active { transform: translateY(1px) rotate(20deg); }
 
-/* ---------------- Present layout（畫布靠左，候選卡靠右直式一欄，盡量橫式展開） ---------------- */
+/* ---------------- Present layout（畫布靠左、候選卡靠右兩欄，讓筆電畫面維持橫幅不長高） ---------------- */
 .present-layout {
   display: flex;
   flex-direction: row;
@@ -369,12 +369,14 @@ code {
 .present-layout .board-wrap {
   margin: 0;
   flex: 0 1 480px;
+  /* 螢幕高度不足時自動縮小板子，避免展示模式被拉成直式而要捲動 */
+  max-width: min(480px, 78vh);
 }
 .tray-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 110px;
+  width: 280px;
   flex-shrink: 0;
 }
 
@@ -385,14 +387,14 @@ code {
   margin: 0 0 10px;
 }
 .tray {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, 132px);
+  justify-content: center;
   gap: 10px;
   margin-bottom: 16px;
 }
 .tray .clover-card {
-  width: 90px;
+  width: 132px;
 }
 .tray .clover-card.picked {
   opacity: 0.35;
